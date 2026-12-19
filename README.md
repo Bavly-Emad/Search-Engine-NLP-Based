@@ -127,3 +127,11 @@ SEARCH ENGINE/
 | `/insights` & `/api/analytics` | `GET` | Catalog & search analytics dashboard / JSON |
 | `/Feedback` | `GET`, `POST` | Feedback form saved to SQLite `feedback` table |
 | `/health` | `GET` | Health status, active semantic model, and catalog count |
+
+---
+
+## License
+
+ReelScout's source code is released under the [MIT License](LICENSE).
+
+> **Data notice:** Movie metadata and poster images come from [TMDB](https://www.themoviedb.org/) datasets and are subject to TMDB's own terms of use and attribution requirements. This product uses the TMDB data but is not endorsed or certified by TMDB. The MIT License covers this project's code only, not third-party datasets or pretrained models (e.g. paraphrase-multilingual-MiniLM-L12-v2), which keep their own licenses.
