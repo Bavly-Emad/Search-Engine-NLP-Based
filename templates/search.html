@@ -1,0 +1,213 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ query or 'Results' }} — ReelScout{% endblock %}
+{% block body_class %}page-results{% endblock %}
+
+{% block content %}
+<header class="results-header">
+    <div class="results-header__inner">
+        <a href="/" class="brand-link" title="ReelScout Home">
+            <span class="brand-emblem brand-emblem--sm" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none">
+                    <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#reelNavGrad)"/>
+                    <circle cx="24" cy="24" r="13" stroke="#FFFDF9" stroke-width="2.4"/>
+                    <circle cx="24" cy="24" r="3.2" fill="#FFFDF9"/>
+                    <circle cx="24" cy="15.5" r="2.2" fill="#FDE68A"/>
+                    <circle cx="24" cy="32.5" r="2.2" fill="#FDE68A"/>
+                    <circle cx="15.5" cy="24" r="2.2" fill="#FDE68A"/>
+                    <circle cx="32.5" cy="24" r="2.2" fill="#FDE68A"/>
+                    <defs>
+                        <linearGradient id="reelNavGrad" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+                            <stop stop-color="#D97706"/>
+                            <stop offset="1" stop-color="#C2410C"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </span>
+            <span class="brand-wordmark brand-wordmark--sm">Reel<span>Scout</span></span>
+        </a>
+
+        <form id="results-search-form" class="search-form search-form--compact" method="GET" action="/Search" onsubmit="saveQueryForSuggestion()">
+            <input type="hidden" id="era-input" name="era" value="{{ era or 'all' }}">
+            <div class="search-bar search-bar--compact">
+                <div class="search-bar__input-wrap">
+                    <svg class="search-bar__icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <input
+                        id="search"
+                        class="search-bar__input"
+                        type="text"
+                        name="search_box"
+                        dir="auto"
+                        value="{{ query or '' }}"
+                        placeholder="Search any language, plot, or -exclude..."
+                        oninput="autoSuggest()"
+                        autocomplete="off"
+                        aria-label="Search movies"
+                    />
+                    <button type="button" id="clear-btn" class="icon-btn" title="Clear search" aria-label="Clear search" onclick="clearSearch()">
+                        &times;
+                    </button>
+                    <button type="button" id="mic-btn" class="icon-btn icon-btn--mic" title="Voice search" aria-label="Voice search" onclick="startDictation()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                            <line x1="12" y1="19" x2="12" y2="22"/>
+                        </svg>
+                    </button>
+                    <div id="autocomplete-list" class="autocomplete-dropdown" role="listbox" aria-label="Search suggestions"></div>
+                </div>
+
+                <select id="select_box" name="select_box" class="search-bar__select" aria-label="Search mode" onchange="this.form.submit()">
+                    <option value="h" {% if search_type == 'h' %}selected{% endif %}>Hybrid (Smart)</option>
+                    <option value="k" {% if search_type == 'k' %}selected{% endif %}>Keyword (Full-Text)</option>
+                    <option value="s" {% if search_type == 's' %}selected{% endif %}>Semantic (Multilingual AI)</option>
+                </select>
+
+                <button type="submit" class="btn btn--primary">Search</button>
+            </div>
+        </form>
+
+        <nav class="results-header__nav">
+            <a href="/insights" class="nav-link-pill">Insights</a>
+            <a href="/watchlist" class="nav-link-pill">Watchlist</a>
+            {% if current_user %}
+            <a href="/logout" class="nav-link-pill">Sign Out</a>
+            {% else %}
+            <a href="/login" class="nav-link-pill nav-link-pill--accent">Sign In</a>
+            {% endif %}
+        </nav>
+    </div>
+
+    <div class="filters-bar">
+        <div class="filters-bar__inner">
+            <div class="era-pills" role="group" aria-label="Filter by release era">
+                {% set eras = [('all', 'All Eras'), ('classic', '< 1970'), ('1970s', '1970s'), ('1980s', '1980s'), ('1990s', '1990s'), ('2000s', '2000s'), ('2010s', '2010s+')] %}
+                {% for code, label in eras %}
+                <button
+                    type="button"
+                    class="era-pill {% if (era or 'all') == code %}is-active{% endif %}"
+                    onclick="applyEraFilter('{{ code }}')"
+                >
+                    {{ label }}
+                </button>
+                {% endfor %}
+            </div>
+
+            <div class="facet-controls">
+                <select name="lang" form="results-search-form" class="facet-select" aria-label="Filter by language" onchange="this.form.submit()">
+                    <option value="all" {% if language == 'all' %}selected{% endif %}>All Languages</option>
+                    {% for lang in catalog_facets.languages %}
+                    <option value="{{ lang.code }}" {% if language == lang.code %}selected{% endif %}>
+                        {{ lang.name }} ({{ "{:,}".format(lang.count) }})
+                    </option>
+                    {% endfor %}
+                </select>
+
+                <select name="genre" form="results-search-form" class="facet-select" aria-label="Filter by genre" onchange="this.form.submit()">
+                    <option value="all" {% if genre == 'all' %}selected{% endif %}>All Genres</option>
+                    {% for g in catalog_facets.genres %}
+                    <option value="{{ g }}" {% if genre == g %}selected{% endif %}>{{ g }}</option>
+                    {% endfor %}
+                </select>
+
+                <select name="max_runtime" form="results-search-form" class="facet-select" aria-label="Max runtime" onchange="this.form.submit()">
+                    <option value="0" {% if not max_runtime %}selected{% endif %}>Any Length</option>
+                    <option value="90" {% if max_runtime == 90 %}selected{% endif %}>&le; 90 min</option>
+                    <option value="120" {% if max_runtime == 120 %}selected{% endif %}>&le; 120 min</option>
+                    <option value="150" {% if max_runtime == 150 %}selected{% endif %}>&le; 150 min</option>
+                </select>
+
+                <select name="min_rating" form="results-search-form" class="facet-select" aria-label="Minimum rating" onchange="this.form.submit()">
+                    <option value="0" {% if not min_rating %}selected{% endif %}>Any Rating</option>
+                    <option value="6.0" {% if min_rating == 6.0 %}selected{% endif %}>&#9733; 6.0+</option>
+                    <option value="7.0" {% if min_rating == 7.0 %}selected{% endif %}>&#9733; 7.0+</option>
+                    <option value="8.0" {% if min_rating == 8.0 %}selected{% endif %}>&#9733; 8.0+</option>
+                </select>
+
+                <select name="country" form="results-search-form" class="facet-select" aria-label="Watch region" onchange="this.form.submit()">
+                    {% for code, label in watch_countries %}
+                    <option value="{{ code }}" {% if watch_country == code %}selected{% endif %}>Watch: {{ code }}</option>
+                    {% endfor %}
+                </select>
+
+                <select id="sort-select" name="sort" form="results-search-form" class="facet-select" aria-label="Sort results" onchange="this.form.submit()">
+                    <option value="relevance" {% if sort_by == 'relevance' %}selected{% endif %}>Best Match</option>
+                    <option value="rating" {% if sort_by == 'rating' %}selected{% endif %}>Highest Rated</option>
+                    <option value="popularity" {% if sort_by == 'popularity' %}selected{% endif %}>Most Popular</option>
+                    <option value="newest" {% if sort_by == 'newest' %}selected{% endif %}>Newest First</option>
+                    <option value="oldest" {% if sort_by == 'oldest' %}selected{% endif %}>Oldest First</option>
+                </select>
+
+                {% if current_user %}
+                <label class="hide-watched-toggle">
+                    <input type="checkbox" name="hide_watched" value="1" form="results-search-form" {% if hide_watched %}checked{% endif %} onchange="this.form.submit()">
+                    Hide Watched
+                </label>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</header>
+
+<main class="results-main">
+    <section class="results-meta">
+        <div class="results-meta__stats">
+            <span>Found <strong>{{ docs|length }}</strong> result{{ '' if docs|length == 1 else 's' }} in <strong>{{ took }}s</strong></span>
+            <span class="mode-badge mode-badge--{{ mode }}">
+                {% if mode == 'hybrid' %}Hybrid &bull; Multilingual RRF{% elif mode == 'semantic' %}Semantic &bull; Multilingual AI{% else %}Keyword &bull; Unicode FTS5{% endif %}
+            </span>
+            {% if exact_phrase %}
+            <span class="mode-badge mode-badge--exact">Exact Phrase</span>
+            {% endif %}
+            {% if excluded_terms %}
+            <span class="mode-badge mode-badge--exact">Excluded: {{ excluded_terms|join(', ') }}</span>
+            {% endif %}
+            {% if era and era != 'all' %}
+            <span class="mode-badge mode-badge--exact">Era: {{ era }}</span>
+            {% endif %}
+            {% if language and language != 'all' %}
+            <span class="mode-badge mode-badge--exact">Lang: {{ language|upper }}</span>
+            {% endif %}
+            {% if genre and genre != 'all' %}
+            <span class="mode-badge mode-badge--exact">{{ genre }}</span>
+            {% endif %}
+        </div>
+
+        {% if corrections %}
+        <div class="spellcheck-banner">
+            Auto-corrected stemmed terms:
+            {% for orig, fixed in corrections %}
+                <span class="correction-pair"><s>{{ orig }}</s> &rarr; <strong>{{ fixed }}</strong></span>{% if not loop.last %}, {% endif %}
+            {% endfor %}
+        </div>
+        {% endif %}
+    </section>
+
+    {% if not docs %}
+    <section class="empty-state">
+        <h2>No matching movies found</h2>
+        <p>Try clearing some filters, switching to <strong>Hybrid (Smart)</strong> mode, or searching by plot description in any language.</p>
+        <div class="empty-state__actions">
+            <a href="/Search?search_box={{ query|urlencode }}&select_box=h" class="btn btn--primary">Reset Filters</a>
+            <a href="/" class="btn btn--secondary">Return Home</a>
+        </div>
+    </section>
+    {% else %}
+    {% set show_rank = True %}
+    <section class="results-grid">
+        {% for doc in docs %}
+            {% set rank_num = loop.index %}
+            {% include "_movie_card.html" %}
+        {% endfor %}
+    </section>
+    {% endif %}
+</main>
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    document.addEventListener("DOMContentLoaded", highlight);
+</script>
+{% endblock %}

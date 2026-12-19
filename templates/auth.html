@@ -1,0 +1,77 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ 'Create Account' if mode == 'register' else 'Sign In' }} — ReelScout{% endblock %}
+{% block body_class %}page-feedback{% endblock %}
+
+{% block content %}
+<header class="top-nav">
+    <a href="/" class="brand-link" title="ReelScout Home">
+        <span class="brand-emblem brand-emblem--sm" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none">
+                <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#reelAuthGrad)"/>
+                <circle cx="24" cy="24" r="13" stroke="#FFFDF9" stroke-width="2.4"/>
+                <circle cx="24" cy="24" r="3.2" fill="#FFFDF9"/>
+                <circle cx="24" cy="15.5" r="2.2" fill="#FDE68A"/>
+                <circle cx="24" cy="32.5" r="2.2" fill="#FDE68A"/>
+                <circle cx="15.5" cy="24" r="2.2" fill="#FDE68A"/>
+                <circle cx="32.5" cy="24" r="2.2" fill="#FDE68A"/>
+                <defs>
+                    <linearGradient id="reelAuthGrad" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#D97706"/>
+                        <stop offset="1" stop-color="#C2410C"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+        </span>
+        <span class="brand-wordmark brand-wordmark--sm">Reel<span>Scout</span></span>
+    </a>
+    <div class="top-nav__links">
+        <a href="/" class="nav-link-pill">&larr; Back to Search</a>
+    </div>
+</header>
+
+<main class="feedback-main">
+    <div class="feedback-card" style="max-width: 480px; margin: 0 auto;">
+        <h1 class="feedback-card__title">{{ 'Join ReelScout' if mode == 'register' else 'Welcome Back' }}</h1>
+        <p class="feedback-card__subtitle">
+            {{ 'Create a free account to save watchlists and filter out movies you have already seen.' if mode == 'register' else 'Sign in to access your saved watchlist and watched-film filters.' }}
+        </p>
+
+        {% if error %}
+        <div class="alert alert--error" role="alert">{{ error }}</div>
+        {% endif %}
+
+        {% if mode == 'register' %}
+        <form method="POST" action="/register" class="feedback-form">
+            <div class="field">
+                <label for="username">Username</label>
+                <input type="text" id="username" name="username" required minlength="2" placeholder="cinephile">
+            </div>
+            <div class="field">
+                <label for="email">Email</label>
+                <input type="email" id="email" name="email" required placeholder="you@example.com">
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required minlength="6" placeholder="At least 6 characters">
+            </div>
+            <button type="submit" class="btn btn--primary" style="width: 100%;">Create Account</button>
+        </form>
+        <p class="auth-switch">Already have an account? <a href="/login">Sign in</a></p>
+        {% else %}
+        <form method="POST" action="/login{{ '?next=' + request.args.get('next')|urlencode if request.args.get('next') else '' }}" class="feedback-form">
+            <div class="field">
+                <label for="identifier">Username or Email</label>
+                <input type="text" id="identifier" name="identifier" required placeholder="Username or email">
+            </div>
+            <div class="field">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password" required placeholder="Your password">
+            </div>
+            <button type="submit" class="btn btn--primary" style="width: 100%;">Sign In</button>
+        </form>
+        <p class="auth-switch">New to ReelScout? <a href="/register">Create a free account</a></p>
+        {% endif %}
+    </div>
+</main>
+{% endblock %}

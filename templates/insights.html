@@ -1,0 +1,113 @@
+{% extends "layout.html" %}
+
+{% block title %}Catalog &amp; Search Insights — ReelScout{% endblock %}
+{% block body_class %}page-results{% endblock %}
+
+{% block content %}
+<header class="top-nav">
+    <a href="/" class="brand-link" title="ReelScout Home">
+        <span class="brand-emblem brand-emblem--sm" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none">
+                <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#reelInsGrad)"/>
+                <circle cx="24" cy="24" r="13" stroke="#FFFDF9" stroke-width="2.4"/>
+                <circle cx="24" cy="24" r="3.2" fill="#FFFDF9"/>
+                <circle cx="24" cy="15.5" r="2.2" fill="#FDE68A"/>
+                <circle cx="24" cy="32.5" r="2.2" fill="#FDE68A"/>
+                <circle cx="15.5" cy="24" r="2.2" fill="#FDE68A"/>
+                <circle cx="32.5" cy="24" r="2.2" fill="#FDE68A"/>
+                <defs>
+                    <linearGradient id="reelInsGrad" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#D97706"/>
+                        <stop offset="1" stop-color="#C2410C"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+        </span>
+        <span class="brand-wordmark brand-wordmark--sm">Reel<span>Scout</span></span>
+    </a>
+    <div class="top-nav__links">
+        <a href="/watchlist" class="nav-link-pill">Watchlist</a>
+        <a href="/" class="nav-link-pill">&larr; Back to Search</a>
+    </div>
+</header>
+
+<main class="results-main">
+    <h1 style="margin: 0 0 6px; font-family: 'Playfair Display', serif;">Catalog &amp; Search Analytics</h1>
+    <p style="margin: 0 0 22px; color: var(--text-muted);">Live SQLite catalog coverage, top search queries, zero-result gaps, and clicked films.</p>
+
+    <section class="stats-grid">
+        <div class="stat-card">
+            <span class="stat-card__label">Indexed Films</span>
+            <strong class="stat-card__value">{{ "{:,}".format(summary.total_movies) }}</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-card__label">Total Searches</span>
+            <strong class="stat-card__value">{{ "{:,}".format(summary.total_searches) }}</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-card__label">Outbound Clicks</span>
+            <strong class="stat-card__value">{{ "{:,}".format(summary.total_clicks) }}</strong>
+        </div>
+        <div class="stat-card">
+            <span class="stat-card__label">Registered Users</span>
+            <strong class="stat-card__value">{{ "{:,}".format(summary.total_users) }}</strong>
+        </div>
+    </section>
+
+    <section class="insights-columns">
+        <div class="insight-panel">
+            <h2>Top Languages in Catalog</h2>
+            <div class="lang-bars">
+                {% for lang in summary.top_languages %}
+                <a class="lang-row" href="/Search?search_box=*&select_box=k&lang={{ lang.code }}">
+                    <span>{{ lang.name }} (<code>{{ lang.code }}</code>)</span>
+                    <strong>{{ "{:,}".format(lang.count) }}</strong>
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+
+        <div class="insight-panel">
+            <h2>Popular Search Queries</h2>
+            {% if summary.top_queries %}
+            <div class="lang-bars">
+                {% for q in summary.top_queries %}
+                <a class="lang-row" href="/Search?search_box={{ q.query|urlencode }}&select_box=h">
+                    <span>{{ q.query }}</span>
+                    <strong>{{ q.count }}x ({{ q.avg_results }} avg hits)</strong>
+                </a>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="muted-note">No searches recorded yet. Run a few queries to populate search insights.</p>
+            {% endif %}
+
+            {% if summary.zero_result_queries %}
+            <h3 style="margin-top: 20px;">Zero-Result Gaps</h3>
+            <div class="lang-bars">
+                {% for z in summary.zero_result_queries %}
+                <div class="lang-row">
+                    <span>{{ z.query }}</span>
+                    <strong>{{ z.count }}x</strong>
+                </div>
+                {% endfor %}
+            </div>
+            {% endif %}
+        </div>
+    </section>
+
+    {% if summary.top_clicked_movies %}
+    <section style="margin-top: 24px;">
+        <h2 style="font-family: 'Playfair Display', serif; margin-bottom: 12px;">Most Clicked Movies</h2>
+        <div class="lang-bars">
+            {% for m in summary.top_clicked_movies %}
+            <a class="lang-row" href="/similar/{{ m._id }}">
+                <span>{{ m.title or m.original_title }} ({{ (m.release_date or '')[:4] }})</span>
+                <strong>{{ m.clicks }} clicks</strong>
+            </a>
+            {% endfor %}
+        </div>
+    </section>
+    {% endif %}
+</main>
+{% endblock %}

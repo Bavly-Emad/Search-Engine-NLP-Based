@@ -1,0 +1,65 @@
+{% extends "layout.html" %}
+
+{% block title %}Movies Like {{ anchor.get('title') or anchor.get('original_title') }} — ReelScout{% endblock %}
+{% block body_class %}page-results{% endblock %}
+
+{% block content %}
+<header class="top-nav">
+    <a href="/" class="brand-link" title="ReelScout Home">
+        <span class="brand-emblem brand-emblem--sm" aria-hidden="true">
+            <svg viewBox="0 0 48 48" fill="none">
+                <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#reelSimGrad)"/>
+                <circle cx="24" cy="24" r="13" stroke="#FFFDF9" stroke-width="2.4"/>
+                <circle cx="24" cy="24" r="3.2" fill="#FFFDF9"/>
+                <circle cx="24" cy="15.5" r="2.2" fill="#FDE68A"/>
+                <circle cx="24" cy="32.5" r="2.2" fill="#FDE68A"/>
+                <circle cx="15.5" cy="24" r="2.2" fill="#FDE68A"/>
+                <circle cx="32.5" cy="24" r="2.2" fill="#FDE68A"/>
+                <defs>
+                    <linearGradient id="reelSimGrad" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+                        <stop stop-color="#D97706"/>
+                        <stop offset="1" stop-color="#C2410C"/>
+                    </linearGradient>
+                </defs>
+            </svg>
+        </span>
+        <span class="brand-wordmark brand-wordmark--sm">Reel<span>Scout</span></span>
+    </a>
+    <div class="top-nav__links">
+        <a href="/watchlist" class="nav-link-pill">Watchlist</a>
+        <a href="/" class="nav-link-pill">&larr; New Search</a>
+    </div>
+</header>
+
+<main class="results-main">
+    <section class="anchor-banner">
+        <span class="anchor-banner__eyebrow">Because you selected</span>
+        {% set show_rank = False %}
+        {% set rank_num = None %}
+        {% set doc = anchor %}
+        {% include "_movie_card.html" %}
+    </section>
+
+    <section class="results-meta" style="margin-top: 26px;">
+        <div class="results-meta__stats">
+            <h2 style="margin: 0; font-family: 'Playfair Display', serif;">Similar Films Across All Languages</h2>
+            <span class="mode-badge mode-badge--semantic">Multilingual Vector Neighbors</span>
+        </div>
+    </section>
+
+    {% if not docs %}
+    <section class="empty-state">
+        <h2>No similar neighbors indexed yet</h2>
+        <a href="/" class="btn btn--secondary">Return Home</a>
+    </section>
+    {% else %}
+    {% set show_rank = True %}
+    <section class="results-grid">
+        {% for doc in docs %}
+            {% set rank_num = loop.index %}
+            {% include "_movie_card.html" %}
+        {% endfor %}
+    </section>
+    {% endif %}
+</main>
+{% endblock %}

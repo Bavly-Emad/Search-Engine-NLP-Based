@@ -1,0 +1,110 @@
+{% extends "layout.html" %}
+
+{% block title %}ReelScout — Global Multilingual Movie Search Engine{% endblock %}
+{% block body_class %}page-home{% endblock %}
+
+{% block content %}
+<header class="top-nav top-nav--minimal">
+    <div class="top-nav__links">
+        <span class="catalog-pill">{{ "{:,}".format(catalog_facets.total_movies) }} Films &bull; All Languages</span>
+        <a href="/insights" class="nav-link-pill">Insights</a>
+        <a href="/watchlist" class="nav-link-pill">Watchlist</a>
+        <a href="/Feedback" class="nav-link-pill">Feedback</a>
+        {% if current_user %}
+        <span class="user-badge">@{{ current_user.username }}</span>
+        <a href="/logout" class="nav-link-pill">Sign Out</a>
+        {% else %}
+        <a href="/login" class="nav-link-pill nav-link-pill--accent">Sign In</a>
+        {% endif %}
+    </div>
+</header>
+
+<main class="hero">
+    <div class="hero__card">
+        <div class="brand-lockup brand-lockup--hero">
+            <span class="brand-emblem" aria-hidden="true">
+                <svg viewBox="0 0 48 48" fill="none">
+                    <rect x="2" y="2" width="44" height="44" rx="14" fill="url(#reelWarmGrad)"/>
+                    <circle cx="24" cy="24" r="13" stroke="#FFFDF9" stroke-width="2.4"/>
+                    <circle cx="24" cy="24" r="3.2" fill="#FFFDF9"/>
+                    <circle cx="24" cy="15.5" r="2.2" fill="#FDE68A"/>
+                    <circle cx="24" cy="32.5" r="2.2" fill="#FDE68A"/>
+                    <circle cx="15.5" cy="24" r="2.2" fill="#FDE68A"/>
+                    <circle cx="32.5" cy="24" r="2.2" fill="#FDE68A"/>
+                    <defs>
+                        <linearGradient id="reelWarmGrad" x1="4" y1="4" x2="44" y2="44" gradientUnits="userSpaceOnUse">
+                            <stop stop-color="#D97706"/>
+                            <stop offset="1" stop-color="#C2410C"/>
+                        </linearGradient>
+                    </defs>
+                </svg>
+            </span>
+            <span class="brand-wordmark">Reel<span>Scout</span></span>
+        </div>
+
+        <h1 class="hero__title">Global Cinema Search &amp; Discovery</h1>
+        <p class="hero__subtitle">
+            Search films across history in any language by title, plot memory, director, cast, mood, or negative constraints.
+        </p>
+
+        <form class="search-form" method="GET" action="/Search" onsubmit="saveQueryForSuggestion()">
+            <div class="search-bar">
+                <div class="search-bar__input-wrap">
+                    <svg class="search-bar__icon" viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M21 21l-4.35-4.35m1.85-5.15a7 7 0 11-14 0 7 7 0 0114 0z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    </svg>
+                    <input
+                        id="search"
+                        class="search-bar__input"
+                        type="text"
+                        name="search_box"
+                        dir="auto"
+                        placeholder="Search any language, plot, &quot;exact phrase&quot;, or sci-fi -horror..."
+                        oninput="autoSuggest()"
+                        autocomplete="off"
+                        aria-label="Search movies"
+                        autofocus
+                    />
+                    <button type="button" id="clear-btn" class="icon-btn" title="Clear search" aria-label="Clear search" onclick="clearSearch()">
+                        &times;
+                    </button>
+                    <button type="button" id="mic-btn" class="icon-btn icon-btn--mic" title="Voice search" aria-label="Voice search" onclick="startDictation()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/>
+                            <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+                            <line x1="12" y1="19" x2="12" y2="22"/>
+                        </svg>
+                    </button>
+                    <div id="autocomplete-list" class="autocomplete-dropdown" role="listbox" aria-label="Search suggestions"></div>
+                </div>
+
+                <select id="select_box" name="select_box" class="search-bar__select" aria-label="Search mode">
+                    <option value="h" selected>Hybrid (Smart)</option>
+                    <option value="k">Keyword (Full-Text)</option>
+                    <option value="s">Semantic (Multilingual AI)</option>
+                </select>
+
+                <button type="submit" class="btn btn--primary">Discover</button>
+            </div>
+        </form>
+
+        <div class="mode-hints">
+            <span><strong>Hybrid</strong> blends exact words &amp; cross-lingual meaning</span>
+            <span class="dot-sep">&bull;</span>
+            <span><strong>-term</strong> excludes topics (e.g. <code>space -horror</code>)</span>
+            <span class="dot-sep">&bull;</span>
+            <span><strong>Any Script</strong> English, Arabic, Japanese, French &amp; more</span>
+        </div>
+
+        <div class="quick-examples">
+            <span class="quick-examples__label">Try searching:</span>
+            <button type="button" class="chip" onclick="runExample('Inception', 'h')">Inception</button>
+            <button type="button" class="chip" onclick="runExample('Amélie', 'h')">Amélie</button>
+            <button type="button" class="chip" onclick="runExample('千と千尋', 'h')">千と千尋</button>
+            <button type="button" class="chip" onclick="runExample('فيلم عن السفر عبر الزمن', 's')">فيلم عن السفر عبر الزمن</button>
+            <button type="button" class="chip" onclick="runExample('space adventure -horror', 'h')">space adventure -horror</button>
+            <button type="button" class="chip" onclick="runExample('Christopher Nolan', 'h')">Christopher Nolan</button>
+        </div>
+    </div>
+</main>
+{% endblock %}

@@ -1,0 +1,128 @@
+{% set year = doc.get('release_year') or (doc.get('release_date') or '')[:4] %}
+{% set poster = doc.get('poster_path') %}
+{% set mid = doc['_id']|string %}
+{% set w_status = (watchlist_map or {}).get(mid, '') %}
+{% set title_main = doc.get('title') or doc.get('original_title') %}
+{% set orig_title = doc.get('original_title') %}
+<article class="movie-card">
+    <div class="movie-card__poster-wrap">
+        {% if poster and poster != 'nan' %}
+        <img
+            class="movie-card__poster"
+            src="https://image.tmdb.org/t/p/w200{{ poster if poster.startswith('/') else '/' + poster }}"
+            alt="{{ title_main }} poster"
+            loading="lazy"
+            onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';"
+        >
+        <div class="movie-card__poster-fallback" style="display: none;">
+            <span dir="auto">{{ title_main }}</span>
+        </div>
+        {% else %}
+        <div class="movie-card__poster-fallback">
+            <span dir="auto">{{ title_main }}</span>
+        </div>
+        {% endif %}
+    </div>
+
+    <div class="movie-card__body">
+        <div class="movie-card__header">
+            {% if show_rank and rank_num %}
+            <span class="movie-card__rank">#{{ rank_num }}</span>
+            {% endif %}
+            <h2 class="movie-card__title" dir="auto">
+                {% if doc.get('imdb_url') %}
+                <a href="{{ doc['imdb_url'] }}" target="_blank" rel="noopener noreferrer" onclick="trackClick('{{ mid }}')">
+                    {{ title_main }}
+                </a>
+                {% else %}
+                {{ title_main }}
+                {% endif %}
+            </h2>
+            {% if year %}
+            <span class="movie-card__year">{{ year }}</span>
+            {% endif %}
+            {% if doc.get('runtime') and doc['runtime'] > 0 %}
+            <span class="meta-chip">{{ doc['runtime'] }}m</span>
+            {% endif %}
+            {% if doc.get('vote_average') and doc['vote_average'] > 0 %}
+            <span class="meta-chip meta-chip--rating">&#9733; {{ "%.1f"|format(doc['vote_average']) }}</span>
+            {% endif %}
+            {% if doc.get('language_name') %}
+            <span class="meta-chip meta-chip--lang">{{ doc['language_name'] }}</span>
+            {% endif %}
+            {% if doc.get('match_pct') %}
+            <span class="match-score-pill">{{ doc['match_pct'] }}% match</span>
+            {% endif %}
+        </div>
+
+        {% if orig_title and orig_title != title_main %}
+        <div class="movie-card__orig-title" dir="auto">Original title: {{ orig_title }}</div>
+        {% endif %}
+
+        {% if doc.get('genres') or doc.get('match_reasons') %}
+        <div class="movie-card__reasons">
+            {% for reason in (doc.get('match_reasons') or []) %}
+            <span class="reason-tag reason-tag--highlight">{{ reason }}</span>
+            {% endfor %}
+            {% if doc.get('genres') %}
+                {% for g in doc['genres'].split(',')[:3] %}
+                    {% if g.strip() %}
+                    <span class="reason-tag">{{ g.strip() }}</span>
+                    {% endif %}
+                {% endfor %}
+            {% endif %}
+        </div>
+        {% endif %}
+
+        {% if doc.get('director') or doc.get('cast_names') %}
+        <div class="movie-card__credits">
+            {% if doc.get('director') %}<span><strong>Director:</strong> {{ doc['director'] }}</span>{% endif %}
+            {% if doc.get('director') and doc.get('cast_names') %} &bull; {% endif %}
+            {% if doc.get('cast_names') %}<span><strong>Cast:</strong> {{ doc['cast_names'].split(',')[:4]|join(', ') }}</span>{% endif %}
+        </div>
+        {% endif %}
+
+        <p class="movie-card__overview boxa" dir="auto">{{ doc.get('overview') or 'No overview available.' }}</p>
+
+        <div class="movie-card__footer">
+            <div class="movie-card__links">
+                <a class="action-link" href="/similar/{{ mid }}">More Like This</a>
+                {% if doc.get('tmdb_watch_url') %}
+                <a class="action-link action-link--watch" href="{{ doc['tmdb_watch_url'] }}" target="_blank" rel="noopener noreferrer" onclick="trackClick('{{ mid }}')">
+                    Where to Watch ({{ doc.get('watch_country', watch_country) }}) &rarr;
+                </a>
+                {% elif doc.get('justwatch_url') %}
+                <a class="action-link action-link--watch" href="{{ doc['justwatch_url'] }}" target="_blank" rel="noopener noreferrer" onclick="trackClick('{{ mid }}')">
+                    JustWatch ({{ doc.get('watch_country', watch_country) }}) &rarr;
+                </a>
+                {% endif %}
+                {% if doc.get('imdb_url') %}
+                <a class="imdb-link" href="{{ doc['imdb_url'] }}" target="_blank" rel="noopener noreferrer" onclick="trackClick('{{ mid }}')">
+                    IMDb &rarr;
+                </a>
+                {% endif %}
+            </div>
+
+            <div class="movie-card__watchlist-actions">
+                <button
+                    type="button"
+                    class="wl-btn {% if w_status == 'want' %}is-active{% endif %}"
+                    data-movie-id="{{ mid }}"
+                    data-target-status="want"
+                    onclick="toggleWatchlist(this)"
+                >
+                    {% if w_status == 'want' %}&#10003; In Watchlist{% else %}+ Watchlist{% endif %}
+                </button>
+                <button
+                    type="button"
+                    class="wl-btn wl-btn--watched {% if w_status == 'watched' %}is-active{% endif %}"
+                    data-movie-id="{{ mid }}"
+                    data-target-status="watched"
+                    onclick="toggleWatchlist(this)"
+                >
+                    {% if w_status == 'watched' %}&#10003; Watched{% else %}Mark Watched{% endif %}
+                </button>
+            </div>
+        </div>
+    </div>
+</article>
